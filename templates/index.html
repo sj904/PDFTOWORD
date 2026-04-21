@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>PDF转Word工具 - 高精度格式保留</title>
+    <title>PDF转Word工具 - 深度优化格式保留</title>
     <style>
         * {
             margin: 0;
@@ -26,7 +26,7 @@
             background: white;
             border-radius: 16px;
             box-shadow: 0 20px 60px rgba(0, 0, 0, 0.4);
-            max-width: 700px;
+            max-width: 800px;
             width: 100%;
             padding: 40px;
             margin: 20px 0;
@@ -155,7 +155,7 @@
 
         .section-title {
             color: #333;
-            font-size: 14px;
+            font-size: 16px;
             font-weight: 600;
             margin-bottom: 15px;
             display: flex;
@@ -169,41 +169,71 @@
 
         .preset-grid {
             display: grid;
-            grid-template-columns: repeat(2, 1fr);
-            gap: 12px;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
         }
 
-        @media (max-width: 500px) {
+        @media (max-width: 600px) {
             .preset-grid {
                 grid-template-columns: 1fr;
             }
         }
 
+        @media (min-width: 601px) and (max-width: 800px) {
+            .preset-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
         .preset-card {
             border: 2px solid #e0e0e0;
-            border-radius: 10px;
-            padding: 15px;
+            border-radius: 12px;
+            padding: 18px;
             cursor: pointer;
             transition: all 0.3s ease;
             background: white;
+            position: relative;
         }
 
         .preset-card:hover {
             border-color: #667eea;
             background: #f5f7ff;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.15);
         }
 
         .preset-card.selected {
             border-color: #667eea;
             background: linear-gradient(135deg, #f5f7ff 0%, #e8ecff 100%);
-            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.2);
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.25);
+            transform: translateY(-2px);
+        }
+
+        .preset-card.selected::before {
+            content: '✓';
+            position: absolute;
+            top: 8px;
+            right: 12px;
+            color: #48bb78;
+            font-weight: bold;
+            font-size: 18px;
+        }
+
+        .preset-header {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 8px;
+        }
+
+        .preset-icon {
+            font-size: 24px;
         }
 
         .preset-name {
             font-size: 14px;
             font-weight: 600;
             color: #333;
-            margin-bottom: 5px;
         }
 
         .preset-recommended {
@@ -213,13 +243,22 @@
             padding: 2px 8px;
             border-radius: 4px;
             font-size: 10px;
-            margin-left: 8px;
+            margin-left: 6px;
         }
 
         .preset-description {
-            font-size: 12px;
+            font-size: 11px;
             color: #666;
             line-height: 1.4;
+            margin-bottom: 6px;
+        }
+
+        .preset-recommended-for {
+            font-size: 10px;
+            color: #999;
+            line-height: 1.3;
+            padding-top: 6px;
+            border-top: 1px dashed #eee;
         }
 
         .options-section {
@@ -495,6 +534,62 @@
             margin-bottom: 0;
         }
 
+        .important-notice {
+            background: linear-gradient(135deg, #fff5f5 0%, #fff0f0 100%);
+            border-radius: 8px;
+            padding: 15px;
+            margin-top: 20px;
+            border-left: 4px solid #e53e3e;
+        }
+
+        .important-title {
+            color: #c53030;
+            font-size: 13px;
+            font-weight: 600;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .important-title::before {
+            content: '⚠️';
+        }
+
+        .important-text {
+            color: #666;
+            font-size: 11px;
+            line-height: 1.5;
+        }
+
+        .preset-guide {
+            background: linear-gradient(135deg, #ebf8ff 0%, #e6fffb 100%);
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 15px;
+            border-left: 4px solid #4299e1;
+        }
+
+        .guide-title {
+            color: #2b6cb0;
+            font-size: 13px;
+            font-weight: 600;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .guide-title::before {
+            content: '📋';
+        }
+
+        .guide-text {
+            color: #666;
+            font-size: 11px;
+            line-height: 1.5;
+        }
+
         .footer {
             text-align: center;
             color: #999;
@@ -514,7 +609,7 @@
     <div class="container">
         <div class="header">
             <h1>PDF转Word工具</h1>
-            <p>高精度格式保留，智能转换引擎</p>
+            <p>深度优化格式保留，智能转换引擎</p>
             <span class="quality-badge">✨ 推荐使用「高质量转换」预设</span>
         </div>
 
@@ -533,27 +628,18 @@
         </div>
 
         <div class="preset-section" id="presetSection">
-            <div class="section-title">转换预设（推荐使用高质量模式）</div>
+            <div class="section-title">转换预设选择</div>
+            
+            <div class="preset-guide">
+                <div class="guide-title">如何选择合适的预设？</div>
+                <div class="guide-text">
+                    根据您的PDF文档类型选择合适的预设，可以获得最佳的转换效果。如果一种预设效果不理想，建议尝试其他预设。<br>
+                    <strong>「高质量转换」</strong>是默认推荐选项，适合大多数文档。
+                </div>
+            </div>
+            
             <div class="preset-grid" id="presetGrid">
-                <div class="preset-card selected" data-preset="high_quality">
-                    <div class="preset-name">
-                        高质量转换
-                        <span class="preset-recommended">推荐</span>
-                    </div>
-                    <div class="preset-description">最大程度保留格式和排版，适合大多数PDF文档</div>
-                </div>
-                <div class="preset-card" data-preset="layout_preserve">
-                    <div class="preset-name">布局优先</div>
-                    <div class="preset-description">专注保留页面布局，适合复杂排版的文档</div>
-                </div>
-                <div class="preset-card" data-preset="standard">
-                    <div class="preset-name">标准转换</div>
-                    <div class="preset-description">平衡速度和质量，适合简单文档</div>
-                </div>
-                <div class="preset-card" data-preset="text_based">
-                    <div class="preset-name">文本优先</div>
-                    <div class="preset-description">优化文本提取，适合文本密集型文档</div>
-                </div>
+                <!-- 预设卡片将通过JavaScript动态生成 -->
             </div>
         </div>
 
@@ -598,8 +684,10 @@
         <div class="tips-section">
             <div class="tips-title">转换质量优化建议</div>
             <ul class="tips-list">
-                <li><strong>推荐预设：</strong>使用「高质量转换」预设可获得最佳格式保留效果</li>
-                <li><strong>复杂布局：</strong>如果PDF包含复杂表格、多列布局，建议使用「布局优先」预设</li>
+                <li><strong>预设选择：</strong>根据PDF类型选择合适的预设，效果不佳时尝试其他预设</li>
+                <li><strong>表格文档：</strong>包含大量表格的文档，建议使用「表格优先」预设</li>
+                <li><strong>图像文档：</strong>包含大量图片的文档，建议使用「图像优先」预设</li>
+                <li><strong>复杂布局：</strong>多列布局、复杂排版的文档，建议使用「布局优先」预设</li>
                 <li><strong>字体问题：</strong>确保系统安装了PDF使用的字体，可提高转换准确性</li>
                 <li><strong>扫描件PDF：</strong>扫描生成的PDF是图片格式，需要OCR识别后才能编辑</li>
                 <li><strong>加密PDF：</strong>加密或有密码保护的PDF需要先解密才能转换</li>
@@ -607,8 +695,19 @@
             </ul>
         </div>
 
+        <div class="important-notice">
+            <div class="important-title">关于格式完全保留的说明</div>
+            <div class="important-text">
+                由于PDF和Word的格式模型不同，<strong>完全100%保留格式是非常困难的</strong>。PDF是"所见即所得"的固定布局格式，而Word是流式文档。<br><br>
+                我们的工具通过优化的转换参数和多种预设配置，<strong>最大化</strong>保留格式。如果转换效果不理想，请：<br>
+                1. 尝试其他转换预设<br>
+                2. 检查是否缺少字体<br>
+                3. 在Word中进行必要的微调
+            </div>
+        </div>
+
         <div class="footer">
-            文件仅在本地处理，安全可靠 | 支持保留原文档格式 | 基于 pdf2docx 开源库
+            文件仅在本地处理，安全可靠 | 深度优化格式保留 | 基于 pdf2docx 开源库
         </div>
     </div>
 
@@ -640,6 +739,75 @@
 
         let selectedFile = null;
         let selectedPreset = 'high_quality';
+        let presetConfigs = [];
+
+        // 预设图标映射
+        const presetIcons = {
+            'high_quality': '⭐',
+            'layout_preserve': '📐',
+            'standard': '⚡',
+            'text_based': '📝',
+            'table_focus': '📊',
+            'image_focus': '🖼️'
+        };
+
+        // 初始化 - 获取预设配置
+        async function initPresets() {
+            try {
+                const response = await fetch('/api/configs');
+                const data = await response.json();
+                
+                if (data.success && data.configs) {
+                    presetConfigs = data.configs;
+                    renderPresetCards();
+                }
+            } catch (error) {
+                console.error('获取预设配置失败:', error);
+                // 使用默认预设
+                presetConfigs = getDefaultPresets();
+                renderPresetCards();
+            }
+        }
+
+        // 获取默认预设
+        function getDefaultPresets() {
+            return [
+                { key: 'high_quality', name: '高质量转换（推荐）', description: '最大程度保留格式和排版，适合大多数文档', recommended_for: '大多数PDF文档，特别是包含格式的文档' },
+                { key: 'layout_preserve', name: '布局优先', description: '专注保留页面布局，适合复杂排版的文档', recommended_for: '包含复杂表格、多列布局、图表的文档' },
+                { key: 'standard', name: '标准转换', description: '平衡速度和质量，适合简单文档', recommended_for: '简单的文本为主的PDF，快速转换' },
+                { key: 'text_based', name: '文本优先', description: '优化文本提取，适合文本密集型文档', recommended_for: '书籍、论文、报告等以文字为主的文档' },
+                { key: 'table_focus', name: '表格优先', description: '专门优化表格转换，适合包含大量表格的文档', recommended_for: '财务报表、数据分析报告、包含大量表格的文档' },
+                { key: 'image_focus', name: '图像优先', description: '优化图像和图表转换，适合包含大量图片的文档', recommended_for: '演示文稿、技术手册、包含大量图片的文档' }
+            ];
+        }
+
+        // 渲染预设卡片
+        function renderPresetCards() {
+            presetGrid.innerHTML = '';
+            
+            presetConfigs.forEach(preset => {
+                const card = document.createElement('div');
+                card.className = `preset-card ${preset.key === selectedPreset ? 'selected' : ''}`;
+                card.dataset.preset = preset.key;
+                
+                const isRecommended = preset.key === 'high_quality';
+                const recommendedBadge = isRecommended ? '<span class="preset-recommended">推荐</span>' : '';
+                
+                card.innerHTML = `
+                    <div class="preset-header">
+                        <span class="preset-icon">${presetIcons[preset.key] || '📄'}</span>
+                        <div class="preset-name">
+                            ${preset.name}
+                            ${recommendedBadge}
+                        </div>
+                    </div>
+                    <div class="preset-description">${preset.description}</div>
+                    <div class="preset-recommended-for">💡 适合：${preset.recommended_for}</div>
+                `;
+                
+                presetGrid.appendChild(card);
+            });
+        }
 
         // 预设配置点击事件
         presetGrid.addEventListener('click', (e) => {
@@ -811,13 +979,7 @@
                         errorText.textContent = result.message;
                         
                         // 提供建议
-                        if (selectedPreset === 'high_quality') {
-                            errorSuggestion.textContent = '建议尝试使用「布局优先」或「标准转换」预设';
-                        } else if (selectedPreset === 'layout_preserve') {
-                            errorSuggestion.textContent = '建议尝试使用「高质量转换」或「标准转换」预设';
-                        } else {
-                            errorSuggestion.textContent = '请尝试使用其他转换预设或检查PDF文件是否有效';
-                        }
+                        errorSuggestion.innerHTML = getErrorSuggestion(selectedPreset);
                     }
                 }, 800);
                 
@@ -836,13 +998,39 @@
             }
         }
 
+        // 获取错误建议
+        function getErrorSuggestion(preset) {
+            const suggestions = {
+                'high_quality': '建议尝试使用「布局优先」或「表格优先」预设',
+                'layout_preserve': '建议尝试使用「高质量转换」或「表格优先」预设',
+                'table_focus': '建议尝试使用「布局优先」或「高质量转换」预设',
+                'image_focus': '建议尝试使用「布局优先」或「高质量转换」预设',
+                'text_based': '建议尝试使用「高质量转换」预设',
+                'standard': '建议尝试使用「高质量转换」或「布局优先」预设'
+            };
+            
+            let html = suggestions[preset] || '请尝试使用其他转换预设或检查PDF文件是否有效';
+            
+            // 添加更详细的建议
+            html += '<br><br>';
+            html += '<strong>其他可能的解决方案：</strong><br>';
+            html += '• 检查PDF文件是否损坏<br>';
+            html += '• 检查PDF是否有密码保护<br>';
+            html += '• 尝试使用PDF阅读器打开并重新保存<br>';
+            html += '• 如果是扫描件PDF，需要先进行OCR识别';
+            
+            return html;
+        }
+
         // 获取预设名称
         function getPresetName(preset) {
             const names = {
                 'high_quality': '高质量转换',
                 'layout_preserve': '布局优先',
                 'standard': '标准转换',
-                'text_based': '文本优先'
+                'text_based': '文本优先',
+                'table_focus': '表格优先',
+                'image_focus': '图像优先'
             };
             return names[preset] || preset;
         }
@@ -876,6 +1064,9 @@
             // 重置进度条
             progressFill.style.width = '0%';
         });
+
+        // 初始化
+        initPresets();
     </script>
 </body>
 </html>

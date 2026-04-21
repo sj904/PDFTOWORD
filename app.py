@@ -42,12 +42,8 @@ def index():
 @app.route('/api/configs', methods=['GET'])
 def get_configs():
     """获取可用的转换配置列表"""
-    configs = []
-    for key, value in converter.PRESET_CONFIGS.items():
-        configs.append({
-            'key': key,
-            'description': value['description']
-        })
+    # 使用新的get_preset_list方法获取详细的预设信息
+    configs = converter.get_preset_list()
     
     return jsonify({
         'success': True,
