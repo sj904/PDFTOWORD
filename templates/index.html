@@ -1,0 +1,881 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PDF转Word工具 - 高精度格式保留</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            padding: 20px;
+            overflow-y: auto;
+        }
+
+        .container {
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.4);
+            max-width: 700px;
+            width: 100%;
+            padding: 40px;
+            margin: 20px 0;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            color: #333;
+            font-size: 28px;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .header h1::before {
+            content: '📄';
+            font-size: 32px;
+        }
+
+        .header p {
+            color: #666;
+            font-size: 14px;
+        }
+
+        .quality-badge {
+            display: inline-block;
+            background: linear-gradient(135deg, #48bb78 0%, #38a169 100%);
+            color: white;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            margin-top: 10px;
+        }
+
+        .upload-section {
+            margin-bottom: 25px;
+        }
+
+        .upload-area {
+            border: 2px dashed #ccc;
+            border-radius: 12px;
+            padding: 40px 20px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: #fafafa;
+        }
+
+        .upload-area:hover {
+            border-color: #667eea;
+            background: #f5f7ff;
+        }
+
+        .upload-area.dragover {
+            border-color: #667eea;
+            background: #f0f3ff;
+            transform: scale(1.02);
+        }
+
+        .upload-icon {
+            font-size: 48px;
+            margin-bottom: 15px;
+            display: block;
+        }
+
+        .upload-text {
+            color: #333;
+            font-size: 16px;
+            margin-bottom: 10px;
+        }
+
+        .upload-hint {
+            color: #999;
+            font-size: 12px;
+        }
+
+        .file-input {
+            display: none;
+        }
+
+        .file-info {
+            margin-top: 20px;
+            padding: 15px;
+            background: #f5f7ff;
+            border-radius: 8px;
+            display: none;
+            border-left: 4px solid #667eea;
+        }
+
+        .file-info.show {
+            display: block;
+        }
+
+        .file-name {
+            color: #333;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .file-name::before {
+            content: '📁';
+        }
+
+        .file-size {
+            color: #666;
+            font-size: 12px;
+            margin-top: 5px;
+        }
+
+        .preset-section {
+            margin-bottom: 25px;
+            display: none;
+        }
+
+        .preset-section.show {
+            display: block;
+        }
+
+        .section-title {
+            color: #333;
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .section-title::before {
+            content: '⚙️';
+        }
+
+        .preset-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+        }
+
+        @media (max-width: 500px) {
+            .preset-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .preset-card {
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            padding: 15px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: white;
+        }
+
+        .preset-card:hover {
+            border-color: #667eea;
+            background: #f5f7ff;
+        }
+
+        .preset-card.selected {
+            border-color: #667eea;
+            background: linear-gradient(135deg, #f5f7ff 0%, #e8ecff 100%);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.2);
+        }
+
+        .preset-name {
+            font-size: 14px;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 5px;
+        }
+
+        .preset-recommended {
+            display: inline-block;
+            background: linear-gradient(135deg, #48bb78 0%, #38a169 100%);
+            color: white;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 10px;
+            margin-left: 8px;
+        }
+
+        .preset-description {
+            font-size: 12px;
+            color: #666;
+            line-height: 1.4;
+        }
+
+        .options-section {
+            margin-bottom: 25px;
+            display: none;
+        }
+
+        .options-section.show {
+            display: block;
+        }
+
+        .options-title {
+            color: #333;
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .options-title::before {
+            content: '📑';
+        }
+
+        .options-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        @media (max-width: 500px) {
+            .options-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .option-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .option-group label {
+            color: #666;
+            font-size: 12px;
+            margin-bottom: 5px;
+        }
+
+        .option-group input {
+            padding: 10px 15px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 14px;
+            transition: border-color 0.3s;
+        }
+
+        .option-group input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .convert-btn {
+            width: 100%;
+            padding: 16px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-bottom: 25px;
+            display: none;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
+        }
+
+        .convert-btn.show {
+            display: block;
+        }
+
+        .convert-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(102, 126, 234, 0.4);
+        }
+
+        .convert-btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .progress-section {
+            margin-bottom: 25px;
+            display: none;
+        }
+
+        .progress-section.show {
+            display: block;
+        }
+
+        .progress-text {
+            color: #666;
+            font-size: 14px;
+            margin-bottom: 10px;
+            text-align: center;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 10px;
+            background: #eee;
+            border-radius: 5px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+            width: 0%;
+            transition: width 0.3s ease;
+            border-radius: 5px;
+        }
+
+        .result-section {
+            margin-bottom: 25px;
+            display: none;
+        }
+
+        .result-section.show {
+            display: block;
+        }
+
+        .result-success {
+            background: #f0fff4;
+            border: 1px solid #9ae6b4;
+            border-radius: 8px;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .result-success .result-icon {
+            font-size: 48px;
+            margin-bottom: 10px;
+            display: block;
+        }
+
+        .result-success .result-text {
+            color: #22543d;
+            font-size: 16px;
+            margin-bottom: 10px;
+        }
+
+        .result-success .result-details {
+            color: #666;
+            font-size: 12px;
+            margin-bottom: 15px;
+        }
+
+        .download-btn {
+            display: inline-block;
+            padding: 12px 30px;
+            background: linear-gradient(135deg, #48bb78 0%, #38a169 100%);
+            color: white;
+            text-decoration: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(72, 187, 120, 0.3);
+        }
+
+        .download-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(72, 187, 120, 0.4);
+        }
+
+        .result-error {
+            background: #fff5f5;
+            border: 1px solid #feb2b2;
+            border-radius: 8px;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .result-error .result-icon {
+            font-size: 48px;
+            margin-bottom: 10px;
+            display: block;
+        }
+
+        .result-error .result-text {
+            color: #742a2a;
+            font-size: 16px;
+            margin-bottom: 10px;
+        }
+
+        .result-error .result-suggestion {
+            color: #666;
+            font-size: 12px;
+        }
+
+        .reset-btn {
+            width: 100%;
+            padding: 12px;
+            background: white;
+            color: #667eea;
+            border: 2px solid #667eea;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-top: 15px;
+            display: none;
+        }
+
+        .reset-btn.show {
+            display: block;
+        }
+
+        .reset-btn:hover {
+            background: #f5f7ff;
+        }
+
+        .tips-section {
+            background: linear-gradient(135deg, #fef9e7 0%, #fef5e7 100%);
+            border-radius: 8px;
+            padding: 20px;
+            margin-top: 25px;
+            border-left: 4px solid #f39c12;
+        }
+
+        .tips-title {
+            color: #d68910;
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .tips-title::before {
+            content: '💡';
+        }
+
+        .tips-list {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+
+        .tips-list li {
+            color: #666;
+            font-size: 12px;
+            margin-bottom: 8px;
+            padding-left: 20px;
+            position: relative;
+            line-height: 1.5;
+        }
+
+        .tips-list li::before {
+            content: '•';
+            color: #f39c12;
+            font-weight: bold;
+            position: absolute;
+            left: 8px;
+        }
+
+        .tips-list li:last-child {
+            margin-bottom: 0;
+        }
+
+        .footer {
+            text-align: center;
+            color: #999;
+            font-size: 11px;
+            margin-top: 20px;
+            padding-top: 20px;
+            border-top: 1px solid #eee;
+        }
+
+        .footer a {
+            color: #667eea;
+            text-decoration: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>PDF转Word工具</h1>
+            <p>高精度格式保留，智能转换引擎</p>
+            <span class="quality-badge">✨ 推荐使用「高质量转换」预设</span>
+        </div>
+
+        <div class="upload-section">
+            <div class="upload-area" id="uploadArea">
+                <span class="upload-icon">📤</span>
+                <div class="upload-text">点击选择PDF文件或拖拽到此处</div>
+                <div class="upload-hint">支持单个PDF文件，最大100MB</div>
+            </div>
+            <input type="file" id="fileInput" class="file-input" accept=".pdf">
+            
+            <div class="file-info" id="fileInfo">
+                <div class="file-name" id="fileName"></div>
+                <div class="file-size" id="fileSize"></div>
+            </div>
+        </div>
+
+        <div class="preset-section" id="presetSection">
+            <div class="section-title">转换预设（推荐使用高质量模式）</div>
+            <div class="preset-grid" id="presetGrid">
+                <div class="preset-card selected" data-preset="high_quality">
+                    <div class="preset-name">
+                        高质量转换
+                        <span class="preset-recommended">推荐</span>
+                    </div>
+                    <div class="preset-description">最大程度保留格式和排版，适合大多数PDF文档</div>
+                </div>
+                <div class="preset-card" data-preset="layout_preserve">
+                    <div class="preset-name">布局优先</div>
+                    <div class="preset-description">专注保留页面布局，适合复杂排版的文档</div>
+                </div>
+                <div class="preset-card" data-preset="standard">
+                    <div class="preset-name">标准转换</div>
+                    <div class="preset-description">平衡速度和质量，适合简单文档</div>
+                </div>
+                <div class="preset-card" data-preset="text_based">
+                    <div class="preset-name">文本优先</div>
+                    <div class="preset-description">优化文本提取，适合文本密集型文档</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="options-section" id="optionsSection">
+            <div class="options-title">页码范围（可选）</div>
+            <div class="options-grid">
+                <div class="option-group">
+                    <label for="startPage">起始页码（从0开始）</label>
+                    <input type="number" id="startPage" min="0" value="0" placeholder="0">
+                </div>
+                <div class="option-group">
+                    <label for="endPage">结束页码（不包含）</label>
+                    <input type="number" id="endPage" min="1" placeholder="留空表示到最后一页">
+                </div>
+            </div>
+        </div>
+
+        <button class="convert-btn" id="convertBtn">🚀 开始转换</button>
+
+        <div class="progress-section" id="progressSection">
+            <div class="progress-text" id="progressText">正在转换中，请稍候...</div>
+            <div class="progress-bar">
+                <div class="progress-fill" id="progressFill"></div>
+            </div>
+        </div>
+
+        <div class="result-section" id="resultSection">
+            <div class="result-success" id="resultSuccess" style="display: none;">
+                <span class="result-icon">✅</span>
+                <div class="result-text" id="successText">转换成功！</div>
+                <div class="result-details" id="resultDetails"></div>
+                <a href="#" class="download-btn" id="downloadBtn">📥 下载Word文档</a>
+            </div>
+            <div class="result-error" id="resultError" style="display: none;">
+                <span class="result-icon">❌</span>
+                <div class="result-text" id="errorText">转换失败</div>
+                <div class="result-suggestion" id="errorSuggestion">请尝试使用其他转换预设或检查PDF文件是否有效</div>
+            </div>
+            <button class="reset-btn" id="resetBtn">🔄 转换新文件</button>
+        </div>
+
+        <div class="tips-section">
+            <div class="tips-title">转换质量优化建议</div>
+            <ul class="tips-list">
+                <li><strong>推荐预设：</strong>使用「高质量转换」预设可获得最佳格式保留效果</li>
+                <li><strong>复杂布局：</strong>如果PDF包含复杂表格、多列布局，建议使用「布局优先」预设</li>
+                <li><strong>字体问题：</strong>确保系统安装了PDF使用的字体，可提高转换准确性</li>
+                <li><strong>扫描件PDF：</strong>扫描生成的PDF是图片格式，需要OCR识别后才能编辑</li>
+                <li><strong>加密PDF：</strong>加密或有密码保护的PDF需要先解密才能转换</li>
+                <li><strong>后处理：</strong>转换完成后，建议在Word中检查并微调格式</li>
+            </ul>
+        </div>
+
+        <div class="footer">
+            文件仅在本地处理，安全可靠 | 支持保留原文档格式 | 基于 pdf2docx 开源库
+        </div>
+    </div>
+
+    <script>
+        // DOM元素
+        const uploadArea = document.getElementById('uploadArea');
+        const fileInput = document.getElementById('fileInput');
+        const fileInfo = document.getElementById('fileInfo');
+        const fileName = document.getElementById('fileName');
+        const fileSize = document.getElementById('fileSize');
+        const presetSection = document.getElementById('presetSection');
+        const presetGrid = document.getElementById('presetGrid');
+        const optionsSection = document.getElementById('optionsSection');
+        const convertBtn = document.getElementById('convertBtn');
+        const progressSection = document.getElementById('progressSection');
+        const progressText = document.getElementById('progressText');
+        const progressFill = document.getElementById('progressFill');
+        const resultSection = document.getElementById('resultSection');
+        const resultSuccess = document.getElementById('resultSuccess');
+        const resultError = document.getElementById('resultError');
+        const successText = document.getElementById('successText');
+        const resultDetails = document.getElementById('resultDetails');
+        const errorText = document.getElementById('errorText');
+        const errorSuggestion = document.getElementById('errorSuggestion');
+        const downloadBtn = document.getElementById('downloadBtn');
+        const resetBtn = document.getElementById('resetBtn');
+        const startPage = document.getElementById('startPage');
+        const endPage = document.getElementById('endPage');
+
+        let selectedFile = null;
+        let selectedPreset = 'high_quality';
+
+        // 预设配置点击事件
+        presetGrid.addEventListener('click', (e) => {
+            const presetCard = e.target.closest('.preset-card');
+            if (presetCard) {
+                // 移除所有选中状态
+                document.querySelectorAll('.preset-card').forEach(card => {
+                    card.classList.remove('selected');
+                });
+                // 添加选中状态
+                presetCard.classList.add('selected');
+                // 更新选中的预设
+                selectedPreset = presetCard.dataset.preset;
+                console.log('选中预设:', selectedPreset);
+            }
+        });
+
+        // 格式化文件大小
+        function formatFileSize(bytes) {
+            if (bytes === 0) return '0 Bytes';
+            const k = 1024;
+            const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+        }
+
+        // 点击上传区域
+        uploadArea.addEventListener('click', () => {
+            fileInput.click();
+        });
+
+        // 文件选择
+        fileInput.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (file) {
+                handleFileSelect(file);
+            }
+        });
+
+        // 拖拽上传
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.classList.add('dragover');
+        });
+
+        uploadArea.addEventListener('dragleave', (e) => {
+            e.preventDefault();
+            uploadArea.classList.remove('dragover');
+        });
+
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.classList.remove('dragover');
+            
+            const file = e.dataTransfer.files[0];
+            if (file) {
+                if (file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf')) {
+                    handleFileSelect(file);
+                } else {
+                    alert('请选择PDF文件');
+                }
+            }
+        });
+
+        // 处理文件选择
+        function handleFileSelect(file) {
+            selectedFile = file;
+            fileName.textContent = file.name;
+            fileSize.textContent = `文件大小: ${formatFileSize(file.size)}`;
+            
+            // 显示文件信息和选项
+            fileInfo.classList.add('show');
+            presetSection.classList.add('show');
+            optionsSection.classList.add('show');
+            convertBtn.classList.add('show');
+            
+            // 隐藏进度和结果
+            progressSection.classList.remove('show');
+            resultSection.classList.remove('show');
+        }
+
+        // 转换按钮点击
+        convertBtn.addEventListener('click', () => {
+            if (!selectedFile) {
+                alert('请先选择PDF文件');
+                return;
+            }
+            
+            convertPdf();
+        });
+
+        // 转换PDF
+        async function convertPdf() {
+            // 显示进度
+            convertBtn.classList.remove('show');
+            progressSection.classList.add('show');
+            resultSection.classList.remove('show');
+            
+            // 更新进度文本
+            progressText.textContent = `正在使用「${getPresetName(selectedPreset)}」模式转换，请稍候...`;
+            
+            // 模拟进度
+            let progress = 0;
+            const progressInterval = setInterval(() => {
+                progress += Math.random() * 8;
+                if (progress > 85) progress = 85;
+                progressFill.style.width = progress + '%';
+            }, 600);
+            
+            try {
+                const formData = new FormData();
+                formData.append('pdf_file', selectedFile);
+                formData.append('preset', selectedPreset);
+                
+                const startVal = startPage.value;
+                const endVal = endPage.value;
+                
+                if (startVal && parseInt(startVal) > 0) {
+                    formData.append('start_page', startVal);
+                }
+                if (endVal) {
+                    formData.append('end_page', endVal);
+                }
+                
+                console.log('发送转换请求，预设:', selectedPreset);
+                
+                const response = await fetch('/api/convert', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                clearInterval(progressInterval);
+                progressFill.style.width = '100%';
+                progressText.textContent = '转换完成，正在处理结果...';
+                
+                const result = await response.json();
+                
+                // 等待一下让用户看到100%进度
+                setTimeout(() => {
+                    progressSection.classList.remove('show');
+                    resultSection.classList.add('show');
+                    resetBtn.classList.add('show');
+                    
+                    if (result.success) {
+                        resultSuccess.style.display = 'block';
+                        resultError.style.display = 'none';
+                        successText.textContent = result.message;
+                        
+                        // 显示详细信息
+                        let details = '';
+                        if (result.input_size) {
+                            details += `输入文件: ${result.input_size}`;
+                        }
+                        if (result.output_size) {
+                            details += ` → 输出文件: ${result.output_size}`;
+                        }
+                        if (details) {
+                            resultDetails.textContent = details;
+                            resultDetails.style.display = 'block';
+                        } else {
+                            resultDetails.style.display = 'none';
+                        }
+                        
+                        downloadBtn.href = result.download_url;
+                        downloadBtn.download = result.original_name;
+                    } else {
+                        resultSuccess.style.display = 'none';
+                        resultError.style.display = 'block';
+                        errorText.textContent = result.message;
+                        
+                        // 提供建议
+                        if (selectedPreset === 'high_quality') {
+                            errorSuggestion.textContent = '建议尝试使用「布局优先」或「标准转换」预设';
+                        } else if (selectedPreset === 'layout_preserve') {
+                            errorSuggestion.textContent = '建议尝试使用「高质量转换」或「标准转换」预设';
+                        } else {
+                            errorSuggestion.textContent = '请尝试使用其他转换预设或检查PDF文件是否有效';
+                        }
+                    }
+                }, 800);
+                
+            } catch (error) {
+                console.error('转换错误:', error);
+                clearInterval(progressInterval);
+                
+                progressSection.classList.remove('show');
+                resultSection.classList.add('show');
+                resetBtn.classList.add('show');
+                
+                resultSuccess.style.display = 'none';
+                resultError.style.display = 'block';
+                errorText.textContent = '网络错误，请稍后重试';
+                errorSuggestion.textContent = '请检查网络连接后再次尝试';
+            }
+        }
+
+        // 获取预设名称
+        function getPresetName(preset) {
+            const names = {
+                'high_quality': '高质量转换',
+                'layout_preserve': '布局优先',
+                'standard': '标准转换',
+                'text_based': '文本优先'
+            };
+            return names[preset] || preset;
+        }
+
+        // 重置按钮
+        resetBtn.addEventListener('click', () => {
+            // 重置所有状态
+            selectedFile = null;
+            fileInput.value = '';
+            startPage.value = 0;
+            endPage.value = '';
+            
+            // 重置预设选择（保持高质量为默认）
+            document.querySelectorAll('.preset-card').forEach(card => {
+                card.classList.remove('selected');
+                if (card.dataset.preset === 'high_quality') {
+                    card.classList.add('selected');
+                }
+            });
+            selectedPreset = 'high_quality';
+            
+            // 隐藏所有选项
+            fileInfo.classList.remove('show');
+            presetSection.classList.remove('show');
+            optionsSection.classList.remove('show');
+            convertBtn.classList.remove('show');
+            progressSection.classList.remove('show');
+            resultSection.classList.remove('show');
+            resetBtn.classList.remove('show');
+            
+            // 重置进度条
+            progressFill.style.width = '0%';
+        });
+    </script>
+</body>
+</html>
