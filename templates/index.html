@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PDF转Word工具</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            max-width: 600px;
+            width: 100%;
+            padding: 40px;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+
+        .header h1 {
+            color: #333;
+            font-size: 28px;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .header h1::before {
+            content: '📄';
+            font-size: 32px;
+        }
+
+        .header p {
+            color: #666;
+            font-size: 14px;
+        }
+
+        .upload-section {
+            margin-bottom: 30px;
+        }
+
+        .upload-area {
+            border: 2px dashed #ccc;
+            border-radius: 12px;
+            padding: 40px 20px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: #fafafa;
+        }
+
+        .upload-area:hover {
+            border-color: #667eea;
+            background: #f5f7ff;
+        }
+
+        .upload-area.dragover {
+            border-color: #667eea;
+            background: #f0f3ff;
+        }
+
+        .upload-icon {
+            font-size: 48px;
+            margin-bottom: 15px;
+            display: block;
+        }
+
+        .upload-text {
+            color: #333;
+            font-size: 16px;
+            margin-bottom: 10px;
+        }
+
+        .upload-hint {
+            color: #999;
+            font-size: 12px;
+        }
+
+        .file-input {
+            display: none;
+        }
+
+        .file-info {
+            margin-top: 20px;
+            padding: 15px;
+            background: #f5f7ff;
+            border-radius: 8px;
+            display: none;
+        }
+
+        .file-info.show {
+            display: block;
+        }
+
+        .file-name {
+            color: #333;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .file-name::before {
+            content: '📁';
+        }
+
+        .file-size {
+            color: #666;
+            font-size: 12px;
+            margin-top: 5px;
+        }
+
+        .options-section {
+            margin-bottom: 30px;
+            display: none;
+        }
+
+        .options-section.show {
+            display: block;
+        }
+
+        .options-title {
+            color: #333;
+            font-size: 14px;
+            font-weight: 500;
+            margin-bottom: 15px;
+        }
+
+        .options-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        .option-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .option-group label {
+            color: #666;
+            font-size: 12px;
+            margin-bottom: 5px;
+        }
+
+        .option-group input {
+            padding: 10px 15px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 14px;
+            transition: border-color 0.3s;
+        }
+
+        .option-group input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .convert-btn {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-bottom: 30px;
+            display: none;
+        }
+
+        .convert-btn.show {
+            display: block;
+        }
+
+        .convert-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(102, 126, 234, 0.4);
+        }
+
+        .convert-btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .progress-section {
+            margin-bottom: 30px;
+            display: none;
+        }
+
+        .progress-section.show {
+            display: block;
+        }
+
+        .progress-text {
+            color: #666;
+            font-size: 14px;
+            margin-bottom: 10px;
+            text-align: center;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: #eee;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            width: 0%;
+            transition: width 0.3s ease;
+            border-radius: 4px;
+        }
+
+        .result-section {
+            margin-bottom: 30px;
+            display: none;
+        }
+
+        .result-section.show {
+            display: block;
+        }
+
+        .result-success {
+            background: #f0fff4;
+            border: 1px solid #9ae6b4;
+            border-radius: 8px;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .result-success .result-icon {
+            font-size: 48px;
+            margin-bottom: 10px;
+            display: block;
+        }
+
+        .result-success .result-text {
+            color: #22543d;
+            font-size: 16px;
+            margin-bottom: 15px;
+        }
+
+        .download-btn {
+            display: inline-block;
+            padding: 12px 30px;
+            background: linear-gradient(135deg, #48bb78 0%, #38a169 100%);
+            color: white;
+            text-decoration: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 500;
+            transition: all 0.3s ease;
+        }
+
+        .download-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(72, 187, 120, 0.4);
+        }
+
+        .result-error {
+            background: #fff5f5;
+            border: 1px solid #feb2b2;
+            border-radius: 8px;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .result-error .result-icon {
+            font-size: 48px;
+            margin-bottom: 10px;
+            display: block;
+        }
+
+        .result-error .result-text {
+            color: #742a2a;
+            font-size: 16px;
+        }
+
+        .reset-btn {
+            width: 100%;
+            padding: 12px;
+            background: white;
+            color: #667eea;
+            border: 2px solid #667eea;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-top: 20px;
+            display: none;
+        }
+
+        .reset-btn.show {
+            display: block;
+        }
+
+        .reset-btn:hover {
+            background: #f5f7ff;
+        }
+
+        .footer {
+            text-align: center;
+            color: #999;
+            font-size: 12px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>PDF转Word工具</h1>
+            <p>快速将PDF文件转换为可编辑的Word文档</p>
+        </div>
+
+        <div class="upload-section">
+            <div class="upload-area" id="uploadArea">
+                <span class="upload-icon">📤</span>
+                <div class="upload-text">点击选择PDF文件或拖拽到此处</div>
+                <div class="upload-hint">支持单个PDF文件，最大100MB</div>
+            </div>
+            <input type="file" id="fileInput" class="file-input" accept=".pdf">
+            
+            <div class="file-info" id="fileInfo">
+                <div class="file-name" id="fileName"></div>
+                <div class="file-size" id="fileSize"></div>
+            </div>
+        </div>
+
+        <div class="options-section" id="optionsSection">
+            <div class="options-title">转换选项（可选）</div>
+            <div class="options-grid">
+                <div class="option-group">
+                    <label for="startPage">起始页码（从0开始）</label>
+                    <input type="number" id="startPage" min="0" value="0" placeholder="0">
+                </div>
+                <div class="option-group">
+                    <label for="endPage">结束页码（不包含）</label>
+                    <input type="number" id="endPage" min="1" placeholder="留空表示到最后一页">
+                </div>
+            </div>
+        </div>
+
+        <button class="convert-btn" id="convertBtn">开始转换</button>
+
+        <div class="progress-section" id="progressSection">
+            <div class="progress-text" id="progressText">正在转换中，请稍候...</div>
+            <div class="progress-bar">
+                <div class="progress-fill" id="progressFill"></div>
+            </div>
+        </div>
+
+        <div class="result-section" id="resultSection">
+            <div class="result-success" id="resultSuccess" style="display: none;">
+                <span class="result-icon">✅</span>
+                <div class="result-text" id="successText">转换成功！</div>
+                <a href="#" class="download-btn" id="downloadBtn">下载Word文档</a>
+            </div>
+            <div class="result-error" id="resultError" style="display: none;">
+                <span class="result-icon">❌</span>
+                <div class="result-text" id="errorText">转换失败</div>
+            </div>
+            <button class="reset-btn" id="resetBtn">转换新文件</button>
+        </div>
+
+        <div class="footer">
+            支持保留原文档格式 | 安全可靠，文件仅在本地处理
+        </div>
+    </div>
+
+    <script>
+        // DOM元素
+        const uploadArea = document.getElementById('uploadArea');
+        const fileInput = document.getElementById('fileInput');
+        const fileInfo = document.getElementById('fileInfo');
+        const fileName = document.getElementById('fileName');
+        const fileSize = document.getElementById('fileSize');
+        const optionsSection = document.getElementById('optionsSection');
+        const convertBtn = document.getElementById('convertBtn');
+        const progressSection = document.getElementById('progressSection');
+        const progressText = document.getElementById('progressText');
+        const progressFill = document.getElementById('progressFill');
+        const resultSection = document.getElementById('resultSection');
+        const resultSuccess = document.getElementById('resultSuccess');
+        const resultError = document.getElementById('resultError');
+        const successText = document.getElementById('successText');
+        const errorText = document.getElementById('errorText');
+        const downloadBtn = document.getElementById('downloadBtn');
+        const resetBtn = document.getElementById('resetBtn');
+        const startPage = document.getElementById('startPage');
+        const endPage = document.getElementById('endPage');
+
+        let selectedFile = null;
+
+        // 格式化文件大小
+        function formatFileSize(bytes) {
+            if (bytes === 0) return '0 Bytes';
+            const k = 1024;
+            const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+        }
+
+        // 点击上传区域
+        uploadArea.addEventListener('click', () => {
+            fileInput.click();
+        });
+
+        // 文件选择
+        fileInput.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (file) {
+                handleFileSelect(file);
+            }
+        });
+
+        // 拖拽上传
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.classList.add('dragover');
+        });
+
+        uploadArea.addEventListener('dragleave', (e) => {
+            e.preventDefault();
+            uploadArea.classList.remove('dragover');
+        });
+
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.classList.remove('dragover');
+            
+            const file = e.dataTransfer.files[0];
+            if (file) {
+                if (file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf')) {
+                    handleFileSelect(file);
+                } else {
+                    alert('请选择PDF文件');
+                }
+            }
+        });
+
+        // 处理文件选择
+        function handleFileSelect(file) {
+            selectedFile = file;
+            fileName.textContent = file.name;
+            fileSize.textContent = `文件大小: ${formatFileSize(file.size)}`;
+            
+            // 显示文件信息和选项
+            fileInfo.classList.add('show');
+            optionsSection.classList.add('show');
+            convertBtn.classList.add('show');
+            
+            // 隐藏进度和结果
+            progressSection.classList.remove('show');
+            resultSection.classList.remove('show');
+        }
+
+        // 转换按钮点击
+        convertBtn.addEventListener('click', () => {
+            if (!selectedFile) {
+                alert('请先选择PDF文件');
+                return;
+            }
+            
+            convertPdf();
+        });
+
+        // 转换PDF
+        async function convertPdf() {
+            // 显示进度
+            convertBtn.classList.remove('show');
+            progressSection.classList.add('show');
+            resultSection.classList.remove('show');
+            
+            // 模拟进度
+            let progress = 0;
+            const progressInterval = setInterval(() => {
+                progress += Math.random() * 10;
+                if (progress > 90) progress = 90;
+                progressFill.style.width = progress + '%';
+            }, 500);
+            
+            try {
+                const formData = new FormData();
+                formData.append('pdf_file', selectedFile);
+                
+                const startVal = startPage.value;
+                const endVal = endPage.value;
+                
+                if (startVal) {
+                    formData.append('start_page', startVal);
+                }
+                if (endVal) {
+                    formData.append('end_page', endVal);
+                }
+                
+                const response = await fetch('/api/convert', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                clearInterval(progressInterval);
+                progressFill.style.width = '100%';
+                
+                const result = await response.json();
+                
+                // 等待一下让用户看到100%进度
+                setTimeout(() => {
+                    progressSection.classList.remove('show');
+                    resultSection.classList.add('show');
+                    resetBtn.classList.add('show');
+                    
+                    if (result.success) {
+                        resultSuccess.style.display = 'block';
+                        resultError.style.display = 'none';
+                        successText.textContent = result.message;
+                        downloadBtn.href = result.download_url;
+                        downloadBtn.download = result.original_name;
+                    } else {
+                        resultSuccess.style.display = 'none';
+                        resultError.style.display = 'block';
+                        errorText.textContent = result.message;
+                    }
+                }, 500);
+                
+            } catch (error) {
+                clearInterval(progressInterval);
+                
+                progressSection.classList.remove('show');
+                resultSection.classList.add('show');
+                resetBtn.classList.add('show');
+                
+                resultSuccess.style.display = 'none';
+                resultError.style.display = 'block';
+                errorText.textContent = '网络错误，请稍后重试';
+            }
+        }
+
+        // 重置按钮
+        resetBtn.addEventListener('click', () => {
+            // 重置所有状态
+            selectedFile = null;
+            fileInput.value = '';
+            startPage.value = 0;
+            endPage.value = '';
+            
+            // 隐藏所有选项
+            fileInfo.classList.remove('show');
+            optionsSection.classList.remove('show');
+            convertBtn.classList.remove('show');
+            progressSection.classList.remove('show');
+            resultSection.classList.remove('show');
+            resetBtn.classList.remove('show');
+            
+            // 重置进度条
+            progressFill.style.width = '0%';
+        });
+    </script>
+</body>
+</html>
